@@ -1,0 +1,121 @@
+import { useEffect, useState } from "react";
+import { Header } from "./components/Header";
+import { Tabs } from "./components/Tabs";
+import { TodoInput } from "./components/TodoInput";
+import { TodoList } from "./components/TodoList";
+
+function App() {
+  // const todos = [
+  //   { input: "Hello! Add your first todo!", complete: true },
+  //   { input: "Get the groceries!", complete: false },
+  //   { input: "Learn how to web design", complete: false },
+  //   { input: "Say hi to gran gran", complete: true },
+  // ];
+
+  const [todos, setTodos] = useState([
+    { input: "Hello! Add your first todo!", complete: true },
+  ]);
+  const [selectedTab, setSelectedTab] = useState("Open");
+  const [editingIndex, setEditingIndex] = useState(null);
+  const [editText, setEditText] = useState("");
+
+  function handleAddTodo(newTodo) {
+    const newTodoList = [...todos, { input: newTodo, complete: false }];
+    setTodos(newTodoList);
+    handleSaveData(newTodoList);
+  }
+
+  function handleCompletedTodo(index) {
+    let newTodoList = [...todos];
+    let completedTodo = todos[index];
+    completedTodo["complete"] = !completedTodo.complete; // Toggle the complete state
+    newTodoList[index] = completedTodo;
+    setTodos(newTodoList);
+    handleSaveData(newTodoList);
+  }
+
+  function handleDeleteTodo(index) {
+    let newTodoList = todos.filter((val, valIndex) => {
+      return valIndex !== index;
+    });
+    setTodos(newTodoList);
+    handleSaveData(newTodoList);
+  }
+
+  function handleSaveData(currTodos) {
+    localStorage.setItem("todo-app", JSON.stringify({ todos: currTodos }));
+  }
+
+  function handleClearAll() {
+    localStorage.removeItem("todo-app");
+    setTodos([]);
+  }
+
+  function handleClearCompleted() {
+    let newTodoList = todos.filter((val) => {
+      return val.complete === false;
+    });
+    setTodos(newTodoList);
+    handleSaveData(newTodoList);
+  }
+
+  function handleEditTodo(index) {
+    setEditingIndex(index);
+    setEditText(todos[index].input);
+  }
+
+  function handleSaveEdit() {
+    if (editText.trim() === "") return;
+    
+    let newTodoList = [...todos];
+    newTodoList[editingIndex]["input"] = editText.trim();
+    setTodos(newTodoList);
+    handleSaveData(newTodoList);
+    setEditingIndex(null);
+    setEditText("");
+  }
+
+  function handleCancelEdit() {
+    setEditingIndex(null);
+    setEditText("");
+  }
+
+  useEffect(() => {
+    if (!localStorage || !localStorage.getItem("todo-app")) {
+      return;
+    }
+
+    let db = JSON.parse(localStorage.getItem("todo-app"));
+    setTodos(db.todos);
+  }, []);
+
+  return (
+    <>
+      <Header todos={todos} />
+      <Tabs
+        selectedTab={selectedTab}
+        setSelectedTab={setSelectedTab}
+        todos={todos}
+      />
+      <TodoList
+        handleCompletedTodo={handleCompletedTodo}
+        handleDeleteTodo={handleDeleteTodo}
+        handleEditTodo={handleEditTodo}
+        handleSaveEdit={handleSaveEdit}
+        handleCancelEdit={handleCancelEdit}
+        editingIndex={editingIndex}
+        editText={editText}
+        setEditText={setEditText}
+        todos={todos}
+        selectedTab={selectedTab}
+      />
+      <TodoInput handleAddTodo={handleAddTodo} todos={todos} />
+      <div className="flex justify-center gap-4">
+        <button onClick={handleClearAll}>Clear All</button>
+        <button onClick={handleClearCompleted}>Clear Completed</button>
+      </div>
+    </>
+  );
+}
+
+export default App;
